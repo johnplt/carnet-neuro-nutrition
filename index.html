@@ -94,6 +94,8 @@ nav.bot div{display:flex;max-width:720px;width:100%}
 nav.bot a{flex:1;text-align:center;color:var(--mute);text-decoration:none;font-size:12px;padding:6px 2px;border-radius:12px}
 nav.bot a svg{display:block;margin:0 auto 2px;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 nav.bot a.on{color:var(--green);background:var(--sage2)}
+nav.bot a.lock{opacity:.35}
+.check.off{opacity:.45}
 .welcome{background:linear-gradient(135deg,#f3e3e4,#e8efe6);border:0}
 .welcome p{margin:6px 0 10px}
 .msg{background:linear-gradient(135deg,#e8efe6,#f6f1ea);border:0}
@@ -154,6 +156,7 @@ details.tip{border:1px solid var(--line);border-radius:12px;padding:8px 12px;mar
 <nav class="bot"><div>
   <a href="#infos" data-v="infos"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>Mes infos</a>
   <a href="#jour" data-v="jour"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>Ma journée</a>
+  <a href="#naturo" data-v="naturo" style="display:none"><svg viewBox="0 0 24 24"><path d="M5 19c0-8 5-13 14-14-1 9-6 14-14 14z"/><path d="M5 19l7-7"/></svg>Mon parcours</a>
   <a href="#suivi" data-v="suivi"><svg viewBox="0 0 24 24"><path d="M3 20h18M5 16l4-5 4 3 6-8"/></svg>Mon suivi</a>
   <a href="#bilan" data-v="bilan"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg>Mon bilan</a>
   <a href="#detente" data-v="detente"><svg viewBox="0 0 24 24"><path d="M12 21c-4-3-7-6-7-10a7 7 0 0 1 14 0c0 4-3 7-7 10z"/><path d="M12 8v6M9 11h6"/></svg>Détente</a>
@@ -213,11 +216,11 @@ const dshort=(s,o)=>pd(s).toLocaleDateString('fr-FR',o||{day:'numeric',month:'lo
 const uid=()=>Math.random().toString(36).slice(2,9);
 const LS='olab-carnet';
 const defP=()=>({prenom:'',taille:'',objEau:1.5,compl:[],tis:TIS0.slice(),kcal:true});
-const defD=()=>({m:{pdj:[],dej:[],col:[],din:[]},mn:{},pr:{},eau:0,tis:{},bo:{},cp:{},poids:'',tt:'',act:[],sl:{c:'',l:'',q:0,rev:''},st:{lvl:null,emo:[],str:[],ap:[],strN:'',apN:''},bil:{en:0,hu:0,di:0,txt:'',vic:''},coh:0,jr:{int:'',g:['','',''],o:['','',''],ok:[false,false,false],am:'',soir:''}});
+const defD=()=>({m:{pdj:[],dej:[],col:[],din:[]},mn:{},pr:{},eau:0,tis:{},bo:{},cp:{},poids:'',tt:'',act:[],sl:{c:'',l:'',q:0,rev:''},st:{lvl:null,emo:[],str:[],ap:[],strN:'',apN:''},bil:{en:0,hu:0,di:0,txt:'',vic:''},coh:0,jr:{int:'',g:['','',''],o:['','',''],ok:[false,false,false],am:'',soir:''},nat:{ck:{},r:{},note:'',q:'',cy:{reg:'',sy:[],int:0},dg:{sy:[],sel:'',ty:'',al:''},cu:{sy:[],tx:''},sp:{rpe:0,rec:0,hy:'',tx:''}}});
 let S={p:defP(),days:{}};
 try{const o=JSON.parse(localStorage.getItem(LS)||'null');if(o){S.p=Object.assign(defP(),o.p||{});S.days=o.days||{}}}catch(e){}
 let cohT=null,cohMin=3,pday=null,cur=TODAY,view='jour',per=7,bw=0,openRep=null,tisAdd=false,avisDraft='',cmt=null,dl={save:async({filename,data})=>{const b=new Blob([data],{type:/\.json$/.test(filename)?'application/json':/\.pdf$/.test(filename)?'application/pdf':'text/html'}),u=URL.createObjectURL(b),x=document.createElement('a');x.href=u;x.download=filename;document.body.appendChild(x);x.click();setTimeout(()=>{URL.revokeObjectURL(u);x.remove()},1500)}};
-function D(d=cur){if(!S.days[d])S.days[d]=defD();const x=S.days[d],z=defD();for(const k in z)if(x[k]==null)x[k]=z[k];for(const k of ['m','sl','st','bil','jr'])x[k]=Object.assign(z[k],x[k]);for(const[m]of MEALS){x.m[m]=x.m[m]||[];x.m[m].forEach(i=>{if(!i.custom&&i.k==null){const f=FMAP.get(i.n);if(f){i.k=f[2];i.pl=i.pl||f[1];i.t=f[3]}}})}return x}
+function D(d=cur){if(!S.days[d])S.days[d]=defD();const x=S.days[d],z=defD();for(const k in z)if(x[k]==null)x[k]=z[k];for(const k of ['m','sl','st','bil','jr','nat'])x[k]=Object.assign(z[k],x[k]);for(const k of ['cy','dg','cu','sp'])x.nat[k]=Object.assign(defD().nat[k],x.nat[k]);for(const[m]of MEALS){x.m[m]=x.m[m]||[];x.m[m].forEach(i=>{if(!i.custom&&i.k==null){const f=FMAP.get(i.n);if(f){i.k=f[2];i.pl=i.pl||f[1];i.t=f[3]}}})}return x}
 const has=d=>{const x=S.days[d];if(!x)return false;return JSON.stringify(x)!==JSON.stringify(defD())};
 
 // ---------- Enregistrement ----------
@@ -293,21 +296,22 @@ const scale=(path,val,lo,hi,rs)=>`<div class="scale${rs?' rs':''}">${[1,2,3,4,5]
 const chips=(path,arr,list,rs)=>`<div class="chips">${list.map(x=>`<button class="chip${rs?' rs':''} ${arr.includes(x)?'on':''}" data-tog="${path}" data-val="${esc(x)}">${esc(x)}</button>`).join('')}</div>`;
 const fld=(path,val,ph,mode)=>`<input data-k="${path}" value="${esc(val)}" placeholder="${esc(ph)}" ${mode?`inputmode="${mode}"`:''}>`;
 
-function tilesH(d,sh){const K=S.p.kcal;
+function tilesH(d,sh){const K=S.p.kcal&&M('neuro');
  return`<div class="tiles">
   ${K?`<div class="tile"><b>${Math.round(dayK(d))||'–'}</b><span>kcal mangées</span></div>`:''}
   <div class="tile"><b>${fr(hydra(d),2)} L</b><span>eau et tisanes</span></div>
   <div class="tile"><b>${sh?fr(sh)+' h':'–'}</b><span>sommeil</span></div>
-  <div class="tile"><b>${d.st.lvl==null?'–':d.st.lvl+'/10'}</b><span>stress</span></div>
-  <div class="tile"><b>${num(d.poids)?fr(num(d.poids))+' kg':'–'}</b><span>poids</span></div>
-  <div class="tile"><b>${d.act.reduce((s,a)=>s+num(a.min),0)||'–'}${d.act.length?' min':''}</b><span>activité</span></div></div>`}
-function rJour(){const d=D(),K=S.p.kcal,w=lastW(cur),r=reps(d),ka=dayAct(d,cur),sh=sleepH(d),prev=S.days[addD(cur,-1)];
+  ${M('stress')?`<div class="tile"><b>${d.st.lvl==null?'–':d.st.lvl+'/10'}</b><span>stress</span></div>`:''}
+  ${M('neuro')||M('sport')?`<div class="tile"><b>${num(d.poids)?fr(num(d.poids))+' kg':'–'}</b><span>poids</span></div>`:''}
+  ${M('act')?`<div class="tile"><b>${d.act.reduce((s,a)=>s+num(a.min),0)||'–'}${d.act.length?' min':''}</b><span>activité</span></div>`:''}
+  ${!LEG()&&M('prog')&&NP()&&NP().it.length?`<div class="tile"><b>${NP().it.filter(i=>d.nat.ck[i.id]).length}/${NP().it.length}</b><span>programme</span></div>`:''}</div>`}
+function rJour(){const d=D(),K=S.p.kcal&&M('neuro'),w=lastW(cur),r=reps(d),ka=dayAct(d,cur),sh=sleepH(d),prev=S.days[addD(cur,-1)];
  let h=`<div class="daybar"><button class="ib" data-day="-1" aria-label="Jour précédent">‹</button><b>${cur===TODAY?"Aujourd'hui":fd(cur)}</b>${cur!==TODAY?`<button class="pill" data-day="0">Aujourd'hui</button>`:''}<button class="ib" data-day="1" aria-label="Jour suivant" ${cur>=TODAY?'disabled style="opacity:.35"':''}>›</button></div>`;
  if(!S.p.prenom)h+=`<div class="card welcome"><h2>Bienvenue dans ton carnet</h2><p>Chaque jour, note tes repas, ton eau, ton sommeil, ton activité, tes émotions et ton ressenti. En quelques jours, tu verras ce qui te fait du bien.</p><p class="sm"><b>🔒 Confidentialité & RGPD :</b> aucune donnée n'est enregistrée sur internet ni sur un serveur. Tout reste uniquement sur ton téléphone ou ton ordinateur, dans ce navigateur. Pour partager ton suivi, tu génères toi-même ton bilan en PDF.</p><label class="l">Ton prénom</label><div class="row"><input id="wpre" placeholder="Prénom"><button class="btn p" data-act="wel" style="flex:none">C'est parti</button></div></div>`;
  if(cur===TODAY&&S.p.prenom){const ms=dayMsgs(),nm=S.p.prenom.trim().toLowerCase().replace(/(^|[\s-])\S/g,c=>c.toUpperCase()),ob=(S.p.objTxt||'').trim().replace(/[.\s]+$/,''),dn=Math.round(pd(TODAY)/864e5);
   h+=`<div class="card msg"><h3>Salut ${esc(nm)} !</h3>${ob?`<p>Ton objectif : ${esc(ob.charAt(0).toLowerCase()+ob.slice(1))}.</p>`:''}<p>Ta phrase du jour : <span class="phrase" style="font-size:17px">« ${esc(PHR[((dn%PHR.length)+PHR.length)%PHR.length])} »</span></p>${ms.map(t=>`<p class="sm">${t}</p>`).join('')}<p>Belle journée à toi !</p></div>`}
  {const nd=Object.keys(S.days).filter(has).length,lb=S.p.lastBk;if(cur===TODAY&&nd>=7&&(!lb||(pd(TODAY)-pd(lb))/864e5>14))h+=`<div class="card" style="border-color:var(--gold)"><p class="sm" style="margin:0 0 8px">${lb?'Ta dernière sauvegarde date de plus de 2 semaines.':'Tu n\'as pas encore sauvegardé ton carnet.'} Un fichier de sauvegarde te protège si tu changes de téléphone.</p><button class="btn p" data-act="bk">Sauvegarder maintenant</button></div>`}
- h+=tilesH(d,sh);
+ h+=tilesH(d,sh);if(!LEG()&&M('prog'))h+=progCard(d);
  // Assiette santé
  h+=`<details class="card tip" style="padding:12px 16px"><summary>Mon assiette santé</summary><div class="plate" style="margin-top:10px"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="57" fill="#fff" stroke="#ece4df" stroke-width="3"/><path d="M60 60 L60 10 A50 50 0 0 0 60 110 Z" fill="#9dbb8f"/><path d="M60 60 L60 10 A50 50 0 0 1 110 60 Z" fill="#c4868c"/><path d="M60 60 L110 60 A50 50 0 0 1 60 110 Z" fill="#d9b779"/><circle cx="96" cy="96" r="9" fill="#e9d96a" stroke="#fff" stroke-width="2"/></svg>
   <ul><li><i style="background:#9dbb8f"></i><span><b>½ légumes</b>, crus ou cuits, variés et colorés</span></li><li><i style="background:#c4868c"></i><span><b>¼ protéines</b> : poisson, œufs, volaille, légumineuses, tofu</span></li><li><i style="background:#d9b779"></i><span><b>¼ féculents complets</b> : quinoa, riz complet, patate douce, pain au levain</span></li><li><i style="background:#e9d96a"></i><span><b>1 c. à soupe de bonne huile</b> (colza, olive) ou quelques oléagineux</span></li></ul></div>
@@ -320,11 +324,11 @@ function rJour(){const d=D(),K=S.p.kcal,w=lastW(cur),r=reps(d),ka=dayAct(d,cur),
   if(fv.length)h+=`<div class="favs"><span class="lbl">Tes habituels :</span>${fv.map(i=>`<button class="fav" data-fav="${m}|${esc(i.n)}">+ ${esc(i.n)}</button>`).join('')}</div>`;
   h+=`<div class="srch"><input data-fs="${m}" placeholder="Ajouter un aliment (ex. œuf, pain, pomme…)" autocomplete="off"><div class="sug" id="sug-${m}"></div></div>
   <input data-k="mn|${m}" value="${esc(d.mn[m]||'')}" placeholder="Heure, faim, ballonnements, ressenti… (facultatif)" style="margin-top:8px;font-size:14px"></div>`}
- // Repères
+ if(M('neuro')){ // Repères
  const RV=[['pdjP',r.pdjP,r.pdjP?'Oui':'Pas encore','protéines au petit-déjeuner'],['o3',r.o3,r.o3?'Oui':'Pas encore',"source d'oméga-3"],['tryS',r.tryS,r.tryS?'Oui':'Pas encore','tryptophane le soir'],
   ['mg',r.mg>=3,fr(r.mg)+' / 3','sources de magnésium'],['veg',r.veg>=5,fr(r.veg)+' / 5','légumes et fruits'],['sucre',r.sucre<=1,fr(r.sucre),'produits sucrés']];
  h+=`<div class="card"><div class="chead"><h3>Mes repères neuro-nutrition</h3></div><div class="rep">${RV.map(([k,ok,v,l])=>`<button data-rep="${k}" class="${ok?'ok':''} ${openRep===k?'op':''}"><b>${v}</b>${l}</button>`).join('')}</div>
-  ${openRep&&WHY[openRep]?`<div class="why"><b>${WHY[openRep][0]}</b><br>${WHY[openRep][1]}</div>`:`<p class="sm mute" style="margin:8px 0 0">Touche un repère pour savoir pourquoi il compte. Repères indicatifs, à discuter avec ta naturopathe.</p>`}</div>`;
+  ${openRep&&WHY[openRep]?`<div class="why"><b>${WHY[openRep][0]}</b><br>${WHY[openRep][1]}</div>`:`<p class="sm mute" style="margin:8px 0 0">Touche un repère pour savoir pourquoi il compte. Repères indicatifs, à discuter avec ta naturopathe.</p>`}</div>`;}
  // Hydratation
  const hy=hydra(d),ob=num(S.p.objEau)||1.5;
  h+=`<div class="card"><div class="chead"><h3>Hydratation</h3><span class="tot">objectif ${fr(ob,2)} L</span></div>
@@ -342,28 +346,29 @@ function rJour(){const d=D(),K=S.p.kcal,w=lastW(cur),r=reps(d),ka=dayAct(d,cur),
   ${tisAdd?`<div class="row" style="margin-top:8px"><input id="tisn" placeholder="Nom de la tisane"><button class="btn p" data-act="tisok" style="flex:none">Ajouter</button></div>`:''}
   ${Object.keys(d.tis).length?`<p class="sm mute" style="margin:6px 0 0">Touche une tisane pour ajouter une tasse. <button class="pill" data-act="rztis">Remettre à zéro</button></p>`:''}
   <label class="l">Autres boissons</label>${DRINKS.map(([k,l])=>`<div class="cnt"><span>${l}</span><div class="qty"><button data-bo="${k}|-1">−</button><span>${d.bo[k]||0}</span><button data-bo="${k}|1">+</button></div></div>`).join('')}</div>`;
- // Compléments
+ if(M('neuro')){ // Compléments
  const cp=S.p.compl;
  h+=`<div class="card"><div class="chead"><h3>Compléments alimentaires</h3></div>${cp.length?cp.map(c=>`<div class="check"><button class="cb ${d.cp[c.id]?'on':''}" data-cp="${c.id}" aria-label="pris">${d.cp[c.id]?'✓':''}</button><div class="n" style="flex:1">${esc(c.n)}<div class="sm mute">${esc([c.dose,c.mo].filter(Boolean).join(' · '))}</div></div></div>`).join(''):`<p class="mute sm" style="margin:0">Ajoute tes compléments habituels pour les cocher chaque jour.</p>`}
-  <div class="row" style="margin-top:10px"><input id="cpn" placeholder="Nom (ex. magnésium)"><input id="cpd" placeholder="Dose et moment (ex. 1 gélule le soir)"></div><button class="btn" data-act="addcp" style="margin-top:8px">+ Ajouter un complément</button></div>`;
- // Mesures
- h+=`<div class="card"><div class="chead"><h3>Mes mesures</h3></div><div class="row"><div><label class="l">Poids (kg)</label>${fld('poids',d.poids,w?'dernier : '+fr(w):'ex. 64,5','decimal')}</div><div><label class="l">Tour de taille (cm)</label>${fld('tt',d.tt,'ex. 78','decimal')}</div></div></div>`;
- // Activité
+  <div class="row" style="margin-top:10px"><input id="cpn" placeholder="Nom (ex. magnésium)"><input id="cpd" placeholder="Dose et moment (ex. 1 gélule le soir)"></div><button class="btn" data-act="addcp" style="margin-top:8px">+ Ajouter un complément</button></div>`;}
+ if(M('neuro')||M('sport')){ // Mesures
+ h+=`<div class="card"><div class="chead"><h3>Mes mesures</h3></div><div class="row"><div><label class="l">Poids (kg)</label>${fld('poids',d.poids,w?'dernier : '+fr(w):'ex. 64,5','decimal')}</div><div><label class="l">Tour de taille (cm)</label>${fld('tt',d.tt,'ex. 78','decimal')}</div></div></div>`;}
+ if(M('act')){ // Activité
  h+=`<div class="card"><div class="chead"><h3>Activité physique</h3>${K&&ka?`<span class="tot">≈ ${Math.round(ka)} kcal dépensées</span>`:''}</div>
   ${d.act.map((a,ix)=>`<div class="item"><div class="n">${esc(a.ty)}<small>${esc(a.min)} min · ${esc(a.int)}</small></div>${K?`<div class="kc">${Math.round(actK(a,w))}</div>`:''}<button class="x" data-dela="${ix}">×</button></div>`).join('')}
   <div class="row" style="margin-top:8px"><select id="aty">${ACTS.map(a=>`<option>${a[0]}</option>`).join('')}</select><input id="amin" inputmode="numeric" placeholder="Durée (min)"><select id="aint">${INT.map(a=>`<option ${a[0]==='Modérée'?'selected':''}>${a[0]}</option>`).join('')}</select></div>
-  <button class="btn" data-act="addact" style="margin-top:8px">+ Ajouter l'activité</button>${K&&!w?`<p class="sm mute" style="margin:8px 0 0">Note ton poids pour une estimation plus juste des calories dépensées.</p>`:''}</div>`;
+  <button class="btn" data-act="addact" style="margin-top:8px">+ Ajouter l'activité</button>${K&&!w?`<p class="sm mute" style="margin:8px 0 0">Note ton poids pour une estimation plus juste des calories dépensées.</p>`:''}</div>`;}
  // Sommeil
  h+=`<div class="card"><div class="chead"><h3>Mon sommeil (nuit dernière)</h3>${sh?`<span class="tot">${fr(sh)} h</span>`:''}</div>
   <div class="row"><div><label class="l">Couchée à</label><input type="time" data-k="sl|c" value="${esc(d.sl.c)}"></div><div><label class="l">Levée à</label><input type="time" data-k="sl|l" value="${esc(d.sl.l)}"></div><div><label class="l">Réveils la nuit</label>${fld('sl|rev',d.sl.rev,'ex. 2','numeric')}</div></div>
   <label class="l">Qualité du sommeil</label>${scale('sl|q',d.sl.q,'très mauvaise','excellente')}</div>`;
- // Stress
+ if(M('stress')){ // Stress
  const lv=d.st.lvl;
  h+=`<div class="card"><div class="chead"><h3>Stress et émotions</h3><span class="stv">${lv==null?'–':lv}<span class="sm mute">/10</span></span></div>
   <label class="l">Mon niveau de stress aujourd'hui</label><input type="range" min="0" max="10" step="1" value="${lv==null?5:lv}" data-range="st|lvl"><div class="scl"><span>0 · très détendue</span><span>10 · très stressée</span></div>
   <label class="l">Mes émotions du jour</label>${chips('st|emo',d.st.emo,EMO,1)}
   <label class="l">Ce qui m'a stressée</label>${chips('st|str',d.st.str,STR,1)}<input data-k="st|strN" value="${esc(d.st.strN)}" placeholder="Précise si tu veux (situation, moment…)" style="margin-top:8px">
-  <label class="l">Ce qui m'a apaisée</label>${chips('st|ap',d.st.ap,APA)}<input data-k="st|apN" value="${esc(d.st.apN)}" placeholder="Précise si tu veux" style="margin-top:8px"></div>`;
+  <label class="l">Ce qui m'a apaisée</label>${chips('st|ap',d.st.ap,APA)}<input data-k="st|apN" value="${esc(d.st.apN)}" placeholder="Précise si tu veux" style="margin-top:8px"></div>`;}
+ h+=specCards(d);
  // Bilan du jour
  h+=`<div class="card"><div class="chead"><h3>Mon bilan du jour</h3></div>
   <label class="l">Mon énergie</label>${scale('bil|en',d.bil.en,'épuisée','pleine d\'énergie')}
@@ -371,6 +376,7 @@ function rJour(){const d=D(),K=S.p.kcal,w=lastW(cur),r=reps(d),ka=dayAct(d,cur),
   <label class="l">Ma digestion</label>${scale('bil|di',d.bil.di,'difficile','très bonne')}
   <label class="l">Comment je me sens</label><textarea data-k="bil|txt" placeholder="Quelques mots sur ta journée, ton corps, ton moral…">${esc(d.bil.txt)}</textarea>
   <label class="l">Une petite victoire ou une gratitude</label>${fld('bil|vic',d.bil.vic,'ex. j\'ai pris le temps de marcher')}</div>`;
+ if(!LEG())h+=qCard(d);
  h+=`<p class="note">Ce carnet t'aide à observer tes habitudes. Il ne remplace pas un avis médical.<br>Données 100 % privées et locales sur ton appareil (RGPD) · <button class="lk" data-act="resetall">Effacer toutes mes données</button> · <button class="lk" data-act="goavis">Donner mon avis sur le carnet</button></p>`;
  return h}
 
@@ -446,7 +452,7 @@ function summary(){const W=weekData(),L=[`Mon carnet neuro-nutrition · ${S.p.pr
  W.secs.forEach(s=>{L.push('',s.t.toUpperCase());s.rows.forEach(([k,v])=>L.push(`${k} : ${v}`))});
  if(W.notes.length){L.push('','AU FIL DES JOURS');W.notes.forEach(([d,t])=>L.push(`${d} : ${t}`))}
  const w=(S.p.wk||{})[W.a];if(wkHas(W.a)){L.push('','MON BILAN DES 7 JOURS');WKQ.forEach(([k,l])=>{if((w[k]||'').trim())L.push(l+' :',w[k].trim(),'')})}
- return L.join('\n')}
+ if(!LEG())L.push('',natSummary());return L.join('\n')}
 function gridHTML(){const[a]=weekRange(),K=S.p.kcal,days=[];for(let i=0;i<7;i++){const d=addD(a,i);days.push([d,has(d)?D(d):null])}
  const cell=f=>days.map(([d,x])=>`<td>${x?f(x,d):''}</td>`).join('');
  const meal=m=>(x)=>{const pv=x.pr&&x.pr[m]?'<div class="pv">✓ comme prévu</div>':'';return pv+meal0(m)(x)};
@@ -594,21 +600,21 @@ function rInfos(){const p=S.p,full=[cap(p.prenom),cap(p.nom)].filter(Boolean).jo
  <label class="l">Mon objectif de départ</label><textarea data-p="objTxt" placeholder="Ce que je veux changer, comment je veux me sentir…">${esc(p.objTxt||'')}</textarea></div>
  ${p.dStart?`<div class="card"><div class="chead"><h3>Mon évolution · poids</h3></div>${evo('poids','kg',p.p0,p.pObj)}</div><div class="card"><div class="chead"><h3>Mon évolution · tour de taille</h3></div>${evo('tt','cm',p.t0,p.tObj)}</div>`:''}
  <div class="card"><div class="row"><div><label class="l">Prénom</label><input data-p="prenom" value="${esc(p.prenom)}"></div><div><label class="l">Nom</label><input data-p="nom" value="${esc(p.nom||'')}"></div><div><label class="l">Taille (cm)</label><input data-p="taille" inputmode="numeric" value="${esc(p.taille)}"></div><div><label class="l">Objectif d'eau (L par jour)</label><input data-p="objEau" inputmode="decimal" value="${esc(p.objEau)}"></div></div>
- <div class="check" style="margin-top:10px;border:0"><button class="cb ${p.kcal?'on':''}" data-act="kcal">${p.kcal?'✓':''}</button><div>Afficher les calories<div class="sm mute">Décoche si tu préfères suivre tes repas sans compter.</div></div></div></div>
- <div class="card"><div class="chead"><h3>Mes compléments habituels</h3></div>${p.compl.length?p.compl.map(c=>`<div class="item"><div class="n">${esc(c.n)}<small>${esc(c.dose||'')}</small></div><button class="x" data-delcp="${c.id}">×</button></div>`).join(''):`<p class="sm mute" style="margin:0">Aucun pour l'instant. Ajoute-les depuis Ma journée.</p>`}</div>
- <div class="card"><div class="chead"><h3>Mes tisanes</h3></div><div class="chips">${p.tis.map(t=>`<span class="chip">${esc(t)} <button class="x" style="width:22px;height:22px;font-size:13px;margin-left:4px" data-deltis="${esc(t)}">×</button></span>`).join('')}</div></div>
+ ${M('neuro')?`<div class="check" style="margin-top:10px;border:0"><button class="cb ${p.kcal?'on':''}" data-act="kcal">${p.kcal?'✓':''}</button><div>Afficher les calories<div class="sm mute">Décoche si tu préfères suivre tes repas sans compter.</div></div></div>`:''}</div>
+ ${M('neuro')?`<div class="card"><div class="chead"><h3>Mes compléments habituels</h3></div>${p.compl.length?p.compl.map(c=>`<div class="item"><div class="n">${esc(c.n)}<small>${esc(c.dose||'')}</small></div><button class="x" data-delcp="${c.id}">×</button></div>`).join(''):`<p class="sm mute" style="margin:0">Aucun pour l'instant. Ajoute-les depuis Ma journée.</p>`}</div>
+ <div class="card"><div class="chead"><h3>Mes tisanes</h3></div><div class="chips">${p.tis.map(t=>`<span class="chip">${esc(t)} <button class="x" style="width:22px;height:22px;font-size:13px;margin-left:4px" data-deltis="${esc(t)}">×</button></span>`).join('')}</div></div>`:''}
  <div class="card" id="avis"><div class="chead"><h3>Ton avis sur le carnet</h3></div><p class="sm" style="margin:0 0 8px">Ce qui t'a plu, ce qui t'a gênée, ce qui te manque… Tout m'aide à l'améliorer.</p>
  <textarea id="avt" placeholder="Écris ici tes remarques">${esc(avisDraft)}</textarea><div class="btns"><button class="btn r" data-act="avis">Envoyer mon avis</button></div></div>
- <h2 style="margin:20px 2px 10px">Mon protocole</h2>${rProto()}${rHab()}
+ ${accCard()}${M('neuro')?`<h2 style="margin:20px 2px 10px">Mon protocole</h2>${rProto()}${rHab()}`:''}
  <div class="card" id="bkc"><div class="chead"><h3>Mes données & Réinitialisation</h3></div><p class="sm" style="margin:0 0 8px">Ton carnet est enregistré uniquement sur cet appareil pour te permettre de le remplir en plusieurs fois sans perdre ta saisie.${S.p.lastBk?` Dernière sauvegarde : ${esc(dshort(S.p.lastBk))}.`:''}</p>
  <div class="btns"><button class="btn r" data-act="resetall">Effacer toutes mes données (repartir de zéro)</button><button class="btn p" data-act="bk">Sauvegarder mon carnet</button><button class="btn" data-act="imp">Importer une sauvegarde</button></div>
  <p class="sm mute" style="margin:8px 0 0">« Effacer toutes mes données » supprime immédiatement tout ce qui est enregistré dans ce navigateur pour recommencer un carnet vierge.</p><input type="file" id="impf" accept=".json,application/json" style="display:none"></div>
  <div class="rgpd-box"><b>🔒 Protection de tes données (RGPD)</b><br>Ce site ne dispose d'aucune base de données et n'enregistre jamais tes réponses sur internet ou sur un serveur. Toutes tes informations restent strictement confidentielles dans le navigateur de ton appareil. Le bilan PDF est généré directement sur ton téléphone ou ton ordinateur : rien n'est transmis tant que tu ne l'envoies pas toi-même.</div>
  <p class="note">Version bêta · Magali Platon, naturopathe spécialisée en neuro-nutrition<br>Merci de partager tes remarques pour améliorer ce carnet.</p>`}
 
-function render(){const sy=window.scrollY;$('view').innerHTML=view==='detente'?rAcc():view==='proto'?rInfos():view==='suivi'?rSuivi():view==='bilan'?rBilan():view==='infos'?rInfos():rJour();
+function render(){const sy=window.scrollY;navUpd();$('view').innerHTML=view==='naturo'?rPar():view==='detente'?rAcc():view==='proto'?rInfos():view==='suivi'?rSuivi():view==='bilan'?rBilan():view==='infos'?rInfos():rJour();
  document.querySelectorAll('nav.bot a').forEach(a=>a.classList.toggle('on',a.dataset.v===view));window.scrollTo(0,sy)}
-function go(){const h=(location.hash||'#jour').slice(1);const nv=['jour','suivi','bilan','detente','infos','proto'].includes(h)?h:'jour';if(nv!==view){view=nv;window.scrollTo(0,0)}render()}
+function go(){const h=(location.hash||'#jour').slice(1);const nv=['jour','suivi','bilan','detente','infos','proto','naturo'].includes(h)&&viewOk(h)?h:'jour';if(nv!==view){view=nv;window.scrollTo(0,0)}render()}
 window.addEventListener('hashchange',go);
 
 // ---------- Cohérence cardiaque ----------
@@ -687,7 +693,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button,[da
  if(a==='rztis'){D().tis={};save();render();return}
  if(a==='addcp'){const n=$('cpn').value.trim();if(!n)return;S.p.compl.push({id:uid(),n,dose:$('cpd').value.trim()});save('profil');render();toast('Complément ajouté');return}
  if(a==='addact'){const min=num($('amin').value);if(!min){$('amin').focus();return}D().act.push({ty:$('aty').value,min,int:$('aint').value});save();render();return}
- if(a==='pimp'){const v=$('pcode').value;try{const p=await decodeProto(v);if(S.p.proto){S.p.phist=S.p.phist||[];S.p.phist.unshift(S.p.proto)}S.p.proto=p;p.c.forEach(t=>{const[n,...r]=t.split(/\s[–-]\s|\s?:\s/);if(!S.p.compl.some(c=>norm(c.n)===norm(n.trim())))S.p.compl.push({id:uid(),n:n.trim(),dose:r.join(' – ').trim()})});pday=null;save('profil');render();window.scrollTo(0,0);toast('Ton protocole est importé !')}catch(err){toast("Code non reconnu : copie bien tout le message reçu.")}return}
+ if(a==='pimp'){const v=$('pcode').value;if(/ACCES1|acces=/i.test(v)){try{applyAcc(await decodeAcc(v));navUpd();render();window.scrollTo(0,0);toast('Ton accompagnement est activé !')}catch(err){toast('Code non reconnu : copie bien tout le message reçu.')}return}try{const p=await decodeProto(v);if(S.p.proto){S.p.phist=S.p.phist||[];S.p.phist.unshift(S.p.proto)}S.p.proto=p;p.c.forEach(t=>{const[n,...r]=t.split(/\s[–-]\s|\s?:\s/);if(!S.p.compl.some(c=>norm(c.n)===norm(n.trim())))S.p.compl.push({id:uid(),n:n.trim(),dose:r.join(' – ').trim()})});pday=null;save('profil');render();window.scrollTo(0,0);toast('Ton protocole est importé !')}catch(err){toast("Code non reconnu : copie bien tout le message reçu.")}return}
  if(a==='shopcp'){const L=shopList(),dn=new Set((PR()||{}).done||[]);let r=-1,t='Ma liste de courses\n';L.filter(x=>!dn.has(x.k)).forEach(x=>{if(x.r!==r){r=x.r;t+='\n'+(RAYONS[r]?RAYONS[r][0]:'Autres')+'\n'}t+='- '+x.t+'\n'});toast(await copyTxt(t)?'Liste copiée':'Copie impossible ici');return}
  if(a==='cpid'){toast(await copyTxt(MYID||'')?'Code copié : envoie-le à ta naturopathe':'Copie impossible : recopie-le à la main');return}
  if(a==='coh'){if(cohT){stopCoh(false);return}startCoh();return}
@@ -710,7 +716,197 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button,[da
  if(a==='dl'){if(!dl)return;try{await dl.save({filename:`Mon bilan ${weekRange()[0]}.html`,data:fileHTML()});toast('Bilan téléchargé')}catch(err){if(err&&err.code!=='declined')toast('Téléchargement impossible ici : utilise « Copier ».')}return}
 });
 
-go();
+// ---------- Accompagnements : activés par la naturopathe ----------
+// Spécificités : chacune ajoute des parties au carnet, en plus de la partie commune
+const MODS=[
+ ['prog','Mon programme à cocher','Plantes, bourgeons, compléments et hygiène de vie, chaque jour'],
+ ['vit','Bilan de vitalité','Questionnaire à refaire pour voir ton évolution'],
+ ['fic','Fiches conseils','Les fiches choisies pour toi'],
+ ['neuro','Repères neuro-nutrition','Protéines du matin, oméga-3, magnésium, calories, mesures'],
+ ['stress','Stress et émotions','Niveau de stress, émotions, ce qui t\'apaise'],
+ ['detente','Espace Détente','Respiration guidée, journal, outils anti-stress'],
+ ['act','Activité physique','Tes séances de mouvement et leur durée'],
+ ['cycle','Mon cycle','Règles, symptômes du cycle ou de la ménopause'],
+ ['digest','Ma digestion','Ballonnements, transit, aliments qui passent mal'],
+ ['cure','Ma cure saisonnière','Jours de cure et signes du jour'],
+ ['sport','Mon entraînement','Intensité, récupération, hydratation à l\'effort'],
+ ['calme','Programme Calme & Vitalité','Le thème de chaque semaine, sur 8 semaines']];
+const ACC=[
+ {id:'natu',t:'Bilan naturopathique initial',dur:'Séance de 1 h 30',m:['prog','vit','fic']},
+ {id:'suivi',t:'Séance de suivi',dur:'Séance de 1 h',m:['prog','fic']},
+ {id:'express',t:'Suivi express',dur:'Séance de 30 min',m:['prog']},
+ {id:'neuro',t:'Neuro-nutrition et micro-nutrition',dur:'Bilan + 2 suivis · 3 mois',m:['prog','vit','fic','neuro','stress','detente','act']},
+ {id:'stress',t:'Gestion du stress et des émotions',dur:'Bilan + 3 suivis · 3 mois',m:['prog','vit','fic','stress','detente','act']},
+ {id:'hormon',t:'Troubles hormonaux',dur:'Bilan + 3 suivis · 4 mois',m:['prog','vit','fic','cycle']},
+ {id:'fonct',t:'Soutien des troubles fonctionnels',dur:'Bilan + 2 suivis · 3 mois',m:['prog','vit','fic','digest']},
+ {id:'terrain',t:'Soutien du terrain',dur:'Bilan + 1 suivi · cure saisonnière',m:['prog','vit','fic','cure']},
+ {id:'calme',t:'Programme Calme & Vitalité',dur:'8 semaines · bilan + 4 suivis',m:['prog','vit','fic','calme','neuro','stress','detente','act']},
+ {id:'sport',t:'Nutrition sportive',dur:'Accompagnement sportif',m:['prog','fic','sport','act']}];
+const CALME=['Comprendre votre stress','Un matin qui lance la journée','Une énergie stable','Un soir qui apaise','Les bons gras du cerveau','Le ventre, deuxième cerveau','Minéraux et souffle anti-stress','Une routine qui dure'];
+const LEGK=['neuro','stress','detente','act'];
+const LEG=()=>!S.p.acc;
+const ACCo=()=>ACC.find(a=>a.id===S.p.acc)||null;
+const mods=()=>LEG()?LEGK:(Array.isArray(S.p.am)&&S.p.am.length?S.p.am:(ACCo()||{m:[]}).m);
+const M=k=>mods().includes(k);
+const LS_OPT=()=>(S.p.ao||[]).includes('ls');
+const NCAT=[['pl','Plantes et tisanes'],['ge','Gemmothérapie (bourgeons)'],['co','Compléments'],['hy','Hygiène de vie'],['hd','Hydrologie'],['re','Respiration et détente'],['mo','Mouvement'],['au','Autre']];
+const ncat=c=>(NCAT.find(x=>x[0]===c)||NCAT.at(-1))[1];
+const CYS=['Douleurs, crampes','Seins tendus','Ventre gonflé','Rétention d\'eau','Humeur changeante','Irritabilité','Fringales','Maux de tête','Fatigue','Bouffées de chaleur','Sueurs nocturnes','Sécheresse'];
+const DGS=['Ballonnements','Gaz','Lourdeur','Brûlures, reflux','Douleurs au ventre','Nausées','Rien à signaler'];
+const CUS=['Rien à signaler','Fatigue','Nez qui coule','Gorge irritée','Toux','Maux de tête','Peau réactive','Frissons'];
+const VIT=[
+ ['en','Énergie',['Je me sens fatiguée dès le réveil','J\'ai des coups de fatigue dans la journée','J\'ai besoin de sucre ou de café pour tenir']],
+ ['so','Sommeil',['J\'ai du mal à m\'endormir','Je me réveille pendant la nuit','Je me réveille sans me sentir reposée']],
+ ['di','Digestion',['J\'ai des ballonnements ou des gaz','Je me sens lourde ou somnolente après les repas','J\'ai des brûlures ou des remontées acides']],
+ ['el','Élimination',['Mon transit est irrégulier (constipation ou selles molles)','Ma peau est terne, sèche ou à imperfections','Je bois peu ou j\'urine peu']],
+ ['ne','Stress et émotions',['Je me sens tendue ou irritable','J\'ai du mal à décrocher, je rumine','Mon moral est en baisse']],
+ ['im','Défenses',['J\'attrape facilement les virus de saison','Je mets du temps à récupérer après un effort ou une maladie','J\'ai des allergies ou des inconforts saisonniers']],
+ ['ci','Circulation et articulations',['J\'ai les jambes lourdes ou les mains et pieds froids','J\'ai des raideurs ou des douleurs articulaires','J\'ai des tensions musculaires ou des crampes']],
+ ['ho','Cycle et équilibre hormonal',['Mon cycle est irrégulier ou douloureux (ou j\'ai des bouffées de chaleur)','J\'ai des symptômes avant les règles (seins, humeur, rétention d\'eau)','Mon humeur ou ma libido varient beaucoup selon les périodes']]];
+const VSC=['Jamais','Parfois','Souvent','Très souvent'];
+const FICHES={
+ cures:['Les 3 temps d\'une cure naturopathique',"En naturopathie, un accompagnement se construit souvent en trois temps.\n\n1. Alléger et soutenir l'élimination : on aide le corps à se libérer de ce qui l'encombre (alimentation plus simple, hydratation, soutien du foie, des intestins, des reins, de la peau).\n2. Revitaliser : on renforce ce qui manque (alimentation vivante et variée, sommeil, mouvement, éventuels compléments).\n3. Stabiliser : on ancre les nouvelles habitudes pour qu'elles durent.\n\nTa naturopathe adapte la durée et l'ordre de ces étapes à ta vitalité et à ta saison."],
+ hydra:['Bien s\'hydrater',"• Bois régulièrement, par petites gorgées, plutôt entre les repas.\n• Un grand verre d'eau tiède au réveil réveille en douceur la digestion.\n• Les tisanes comptent dans ton hydratation ; le café, le thé fort et l'alcool beaucoup moins.\n• Repère simple : des urines claires dans la journée.\n• Si tu as un traitement ou une maladie des reins ou du cœur, suis la quantité indiquée par ton médecin."],
+ som:['Retrouver un bon sommeil',"• Garde des horaires de coucher et de lever réguliers, même le week-end.\n• Écrans éteints 1 heure avant de dormir, lumière tamisée le soir.\n• Dîner léger, au moins 2 heures avant le coucher.\n• Une chambre fraîche (autour de 18 °C), sombre et calme.\n• Un rituel apaisant : tisane, lecture, respiration lente.\n• Le matin, va chercher la lumière du jour dès que possible : elle règle ton horloge interne."],
+ dig:['Bien digérer',"• Mange assise, au calme, sans écran.\n• Mâche longuement : la digestion commence dans la bouche.\n• Évite de boire en grande quantité pendant le repas.\n• Prends le temps : 20 minutes au moins par repas.\n• Une courte marche de 10 minutes après le repas aide la digestion.\n• Note dans ton carnet les aliments qui te semblent mal passer : vous en parlerez ensemble."],
+ foie:['La bouillotte sur le foie',"Un geste simple et ancien pour soutenir la digestion.\n\n• Après le repas du midi ou du soir, pose une bouillotte chaude (pas brûlante) sur le côté droit, sous les côtes.\n• Garde-la 20 à 30 minutes, allongée ou assise confortablement.\n• Profites-en pour respirer lentement.\n\nÀ éviter en cas de fièvre, d'inflammation, de douleur aiguë du ventre, de grossesse ou de troubles de la circulation : demande d'abord l'avis de ton médecin."],
+ resp:['Respirer pour apaiser le stress',"La respiration lente calme le système nerveux en quelques minutes.\n\n• Cohérence cardiaque : inspire 5 secondes, expire 5 secondes, pendant 5 minutes, 3 fois par jour.\n• Respiration abdominale : une main sur le ventre, laisse-le se gonfler à l'inspiration.\n• Expiration longue : expire deux fois plus longtemps que tu n'inspires pour t'aider à t'endormir."],
+ plantes:['Bien utiliser plantes et tisanes',"• Respecte la plante, la forme et la durée indiquées par ta naturopathe.\n• Une tisane se laisse infuser couverte, 5 à 10 minutes, pour garder ses principes actifs.\n• Fais des pauses : les cures se prennent souvent sur 3 semaines, avec une semaine d'arrêt.\n• Naturel ne veut pas dire sans risque : certaines plantes interagissent avec des médicaments (pilule, anticoagulants, antidépresseurs, traitement de la thyroïde…).\n• Grossesse, allaitement, traitement en cours ou maladie : parles-en à ton médecin ou à ton pharmacien avant de commencer.\n• Si un effet inhabituel apparaît, arrête et préviens ta naturopathe."],
+ gemmo:['Prendre un macérat de bourgeons',"La gemmothérapie utilise les bourgeons et jeunes pousses des plantes.\n\n• Prends le nombre de gouttes indiqué par ta naturopathe, en général le matin à jeun ou en dehors des repas.\n• Directement sous la langue ou dans un peu d'eau, en gardant quelques secondes en bouche.\n• Agite le flacon avant usage et conserve-le à l'abri de la chaleur.\n• Certains macérats contiennent de l'alcool : signale-le si tu dois l'éviter.\n• Mêmes précautions que pour les plantes en cas de grossesse, d'allaitement ou de traitement."],
+ mouv:['Bouger chaque jour',"• L'objectif : au moins 30 minutes d'activité par jour, même en plusieurs fois.\n• La marche, le vélo, la natation ou le yoga comptent.\n• Toutes les heures assise, lève-toi 2 minutes.\n• Bouger aide le sommeil, l'humeur, la digestion et la circulation.\n• Va à ton rythme : la régularité compte plus que l'intensité."],
+ hiver:['Passer l\'hiver en forme',"• Dors davantage : l'hiver invite au repos.\n• Mange chaud et coloré : soupes, légumes de saison, épices douces (gingembre, curcuma, cannelle).\n• Sors chaque jour à la lumière du jour, même par temps gris.\n• Aère ton intérieur 10 minutes par jour.\n• Lave-toi souvent les mains en période d'épidémies.\n• Ta naturopathe peut te proposer un programme adapté pour soutenir tes défenses."]};
+const NP=()=>S.p.np&&Array.isArray(S.p.np.it)?S.p.np:null;
+let parTab=null,vForm=false;
+
+async function decodeAcc(txt){const t0=String(txt).replace(/\s+/g,''),m=t0.match(/ACCES1(Z?)[:=]([A-Za-z0-9+/=_-]+)/)||t0.match(/acces=(Z?)([A-Za-z0-9_-]+)/i);if(!m)throw new Error('code');
+ const bin=atob(m[2].replace(/-/g,'+').replace(/_/g,'/'));let u=Uint8Array.from(bin,c=>c.charCodeAt(0));
+ if(m[1])u=new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+ const o=JSON.parse(new TextDecoder().decode(u)),okM=MODS.map(x=>x[0]);
+ let a=String(o.a||''),mm=(Array.isArray(o.m)?o.m:[]).map(String).filter(k=>okM.includes(k));
+ if(!ACC.some(x=>x.id===a)){if(Array.isArray(o.sv)){a='natu';mm=['prog','vit','fic'].concat(o.sv.includes('nn')?LEGK:[])}else throw new Error('code')}
+ const np=o.n&&typeof o.n==='object'?{t:String(o.n.t||'Mon programme'),d:String(o.n.d||''),msg:String(o.n.msg||''),start:TODAY,
+  it:(o.n.it||[]).slice(0,40).map((x,i)=>({id:'n'+i+uid(),c:String(x[0]||'au'),n:String(x[1]||''),q:String(x[2]||'')})).filter(x=>x.n),
+  x:(o.n.x||[]).slice(0,20).map(x=>[String(x[0]||''),String(x[1]||'')]),f:(o.n.f||[]).map(String).filter(k=>FICHES[k])}:null;
+ return{a,m:mm,o:(o.o||[]).map(String),np,pre:String(o.p||'')}}
+function applyAcc(x){if(S.p.acc!==x.a)S.p.accStart=TODAY;S.p.acc=x.a;S.p.am=x.m;S.p.ao=x.o;if(x.np){if(NP()){S.p.nph=S.p.nph||[];S.p.nph.unshift(S.p.np)}S.p.np=x.np}if(x.pre&&!S.p.prenom)S.p.prenom=x.pre;parTab=null;save('profil')}
+function navUpd(){const br=document.querySelector('.brand');if(br&&br.firstChild)br.firstChild.nodeValue=LEG()||M('neuro')?'Mon carnet neuro-nutrition':'Mon carnet de suivi';const on={infos:1,jour:1,suivi:1,bilan:1,detente:M('detente'),naturo:1};
+ document.querySelectorAll('nav.bot a').forEach(a=>{const v=a.dataset.v;a.style.display=v==='naturo'&&LEG()?'none':'';a.classList.toggle('lock',!on[v]);a.setAttribute('aria-disabled',on[v]?'false':'true')})}
+const viewOk=v=>v==='detente'?M('detente'):v==='naturo'?!LEG():true;
+
+// --- Cartes de « Ma journée » propres à l'accompagnement ---
+const opts=(path,val,list)=>`<div class="chips">${list.map(x=>`<button class="chip ${val===x?'on':''}" data-nopt="${path}" data-val="${esc(x)}">${esc(x)}</button>`).join('')}</div>`;
+function cyDay(){for(let i=0;i<60;i++){const d=addD(cur,-i),x=S.days[d];const r=x&&x.nat&&x.nat.cy&&x.nat.cy.reg;if(r&&r!=='Non'){const p=S.days[addD(d,-1)],pr=p&&p.nat&&p.nat.cy&&p.nat.cy.reg;if(!pr||pr==='Non')return i+1}}return 0}
+function progCard(d){const p=NP();if(!p||!p.it.length)return`<div class="card welcome"><h3>Mon programme</h3><p class="sm">Après ta séance, ta naturopathe t'envoie un lien ou un code : ton programme du jour s'affichera ici, à cocher.</p></div>`;
+ const n=p.it.filter(i=>d.nat.ck[i.id]).length;
+ let h=`<div class="card"><div class="chead"><h3>Mon programme du jour</h3><span class="tot">${n} / ${p.it.length}</span></div><div class="bar" style="margin-bottom:8px"><i style="width:${Math.round(n/p.it.length*100)}%;background:var(--sage)"></i></div>`;
+ NCAT.forEach(([c])=>{const L=p.it.filter(i=>i.c===c);if(!L.length)return;h+=`<div class="ray">${esc(ncat(c))}</div>`+L.map(i=>`<div class="check"><button class="cb ${d.nat.ck[i.id]?'on':''}" data-nck="${i.id}" aria-label="fait">${d.nat.ck[i.id]?'✓':''}</button><div>${esc(i.n)}${i.q?`<div class="sm mute">${esc(i.q)}</div>`:''}</div></div>`).join('')});
+ return h+`${n===p.it.length?'<div class="insight">Bravo, tout est fait pour aujourd\'hui !</div>':''}</div>`}
+function specCards(d){let h='';const n=d.nat;
+ if(M('cycle')){const cd=cyDay();h+=`<div class="card"><div class="chead"><h3>Mon cycle</h3>${cd?`<span class="tot">jour ${cd} du cycle</span>`:''}</div>
+  <label class="l">Règles aujourd'hui</label>${opts('nat|cy|reg',n.cy.reg,['Non','Légères','Moyennes','Abondantes'])}
+  <label class="l">Ce que je ressens</label>${chips('nat|cy|sy',n.cy.sy,CYS,1)}
+  <label class="l">Intensité de l'inconfort</label>${scale('nat|cy|int',n.cy.int,'léger','très fort',1)}
+  <p class="sm mute" style="margin:8px 0 0">Plus de cycle (ménopause) ? Note seulement ce que tu ressens.</p></div>`}
+ if(M('digest'))h+=`<div class="card"><div class="chead"><h3>Ma digestion</h3></div>
+  <label class="l">Ce que j'ai ressenti</label>${chips('nat|dg|sy',n.dg.sy,DGS,1)}
+  <label class="l">Selles aujourd'hui</label>${opts('nat|dg|sel',n.dg.sel,['0','1','2','3 ou plus'])}
+  <label class="l">Aspect</label>${opts('nat|dg|ty',n.dg.ty,['Dures','Normales','Molles','Liquides'])}
+  <label class="l">Aliments ou moments suspects</label>${fld('nat|dg|al',n.dg.al,'ex. ballonnée après le pain du midi')}</div>`;
+ if(M('cure')){const p=NP(),dd=p?Math.round((pd(cur)-pd(p.start))/864e5)+1:0;h+=`<div class="card"><div class="chead"><h3>Ma cure</h3>${dd>0?`<span class="tot">jour ${dd}</span>`:''}</div>
+  <label class="l">Mes signes du jour</label>${chips('nat|cu|sy',n.cu.sy,CUS,1)}
+  <label class="l">Ce que je remarque</label>${fld('nat|cu|tx',n.cu.tx,'ex. plus d\'énergie le matin, peau plus nette')}</div>`}
+ if(M('sport'))h+=`<div class="card"><div class="chead"><h3>Mon entraînement</h3></div>
+  <label class="l">Intensité ressentie de la séance</label>${scale('nat|sp|rpe',n.sp.rpe,'très facile','maximale',1)}
+  <label class="l">Récupération</label>${scale('nat|sp|rec',n.sp.rec,'courbaturée, vidée','en pleine forme')}
+  <label class="l">Hydratation pendant l'effort</label>${opts('nat|sp|hy',n.sp.hy,['Rien','Moins de 500 ml','500 ml à 1 L','Plus de 1 L'])}
+  <label class="l">Ma séance</label>${fld('nat|sp|tx',n.sp.tx,'ex. trail 12 km, jambes lourdes au 8e km')}</div>`;
+ return h}
+function qCard(d){return`<div class="card"><div class="chead"><h3>Une question pour ma naturopathe</h3></div>${LS_OPT()?`<p class="sm mute" style="margin:0 0 8px">Ligne Sérénité : du lundi au samedi, 8 h – 18 h, réponse sous 24 h.</p>`:''}<textarea data-k="nat|q" placeholder="Note ta question : elle sera dans ton bilan, ou envoie-la tout de suite.">${esc(d.nat.q)}</textarea><div class="btns"><button class="btn r" data-act="natq">Envoyer ma question</button></div></div>`}
+
+// --- Onglet « Mon parcours » ---
+function parTabs(){return[['prog','Mon programme',M('prog')],['vit','Vitalité',M('vit')],['fic','Fiches',M('fic')],['tout','Mon carnet',1]].filter(x=>x[2])}
+function rPar(){const A=ACCo(),T=parTabs();if(!T.some(x=>x[0]===parTab))parTab=T[0][0];
+ const wk=S.p.accStart?Math.floor((pd(TODAY)-pd(S.p.accStart))/864e5/7)+1:1;
+ let h=`<div class="card bhead"><p class="sm mute" style="margin:0">Mon accompagnement</p><h2 style="margin:2px 0 4px">${esc(A?A.t:'')}</h2><p class="sm" style="margin:0">${esc(A?A.dur:'')}${S.p.accStart?` · commencé le ${dshort(S.p.accStart)}`:''}${LS_OPT()?' · avec la Ligne Sérénité':''}</p>
+  ${M('calme')?`<div class="insight"><b>Semaine ${Math.min(8,wk)} sur 8 :</b> ${esc(CALME[Math.min(8,wk)-1])}</div>`:''}</div>`;
+ if(T.length>1)h+=`<div class="seg">${T.map(([k,l])=>`<button class="${parTab===k?'on':''}" data-ptab="${k}">${l}</button>`).join('')}</div>`;
+ return h+(parTab==='prog'?rNProg():parTab==='vit'?rVit():parTab==='fic'?rFic():rTout())}
+function rTout(){const A=ACCo();
+ let h=`<div class="card"><div class="chead"><h3>Ce que contient mon accompagnement</h3></div><p class="sm mute" style="margin:0 0 6px">Tout le monde a « Ma journée » : repas, eau et tisanes, sommeil, énergie et humeur. Voici ce qui s'y ajoute pour toi.</p>
+  ${MODS.map(([k,t,x])=>`<div class="check ${M(k)?'':'off'}"><span class="cb ${M(k)?'on':''}">${M(k)?'✓':'🔒'}</span><div>${esc(t)}<div class="sm mute">${M(k)?esc(x):'Non inclus dans ton accompagnement'}</div></div></div>`).join('')}</div>
+  <div class="card"><div class="chead"><h3>Les accompagnements</h3></div>${ACC.map(a=>`<div class="check ${A&&a.id===A.id?'':'off'}"><span class="cb ${A&&a.id===A.id?'on':''}">${A&&a.id===A.id?'✓':''}</span><div>${esc(a.t)}<div class="sm mute">${esc(a.dur)}</div></div></div>`).join('')}
+  <p class="sm mute" style="margin:8px 0 0">Envie d'aller plus loin ? Parles-en à ta naturopathe : elle activera les parties dont tu as besoin.</p></div>`;
+ return h}
+function rNProg(){const p=NP();
+ if(!p)return`<div class="card welcome"><h3>Ton programme arrive bientôt</h3><p class="sm">Après ta séance, ta naturopathe t'envoie un lien ou un code. Ouvre le lien, ou colle le code dans « Mes infos ».</p></div>`;
+ let h=`<h3 style="margin:0 2px 2px">${esc(p.t)}</h3><p class="mute" style="margin:0 0 12px">Reçu le ${dshort(p.start)}${p.d?` · programme du ${esc(dshort(p.d))}`:''}</p>`;
+ if(p.msg)h+=`<div class="card msg"><h3>Le mot de ta naturopathe</h3><p style="white-space:pre-line">${esc(p.msg)}</p></div>`;
+ if(p.it.length){h+=`<div class="card"><div class="chead"><h3>Ce que je prends et ce que je fais</h3></div>`;
+  NCAT.forEach(([c])=>{const L=p.it.filter(i=>i.c===c);if(!L.length)return;h+=`<div class="ray">${esc(ncat(c))}</div>`+L.map(i=>`<div class="item"><div class="n">${esc(i.n)}${i.q?`<small>${esc(i.q)}</small>`:''}</div></div>`).join('')});
+  h+=`<p class="sm mute" style="margin:8px 0 0">Coche-les chaque jour dans « Ma journée ». Grossesse, allaitement, traitement en cours ou effet inhabituel : parles-en à ta naturopathe et à ton médecin.</p></div>`}
+ if(p.x.length)h+=`<div class="card"><div class="chead"><h3>Mes conseils personnalisés</h3></div>${p.x.map(([t,x],i)=>`<details class="cs" ${i<2?'open':''}><summary>${esc(t)}</summary><p>${esc(x)}</p></details>`).join('')}</div>`;
+ const H=S.p.nph||[];if(H.length)h+=`<div class="card"><div class="chead"><h3>Mes anciens programmes</h3></div>${H.map(o=>`<details class="cs"><summary>${esc(o.t)} · ${esc(dshort(o.start))}</summary><p>${o.it.map(i=>'• '+esc(i.n)+(i.q?' – '+esc(i.q):'')).join('\n')}</p></details>`).join('')}</div>`;
+ return h}
+const vScore=(r,k)=>[0,1,2].reduce((s,i)=>s+(num(r[k+i])||0),0);
+function rVit(){const B=S.p.vb||[],dr=S.p.vbd=S.p.vbd||{};
+ if(!B.length||vForm){let h=`<div class="card"><div class="chead"><h3>Mon bilan de vitalité</h3><span class="tot">${Object.keys(dr).filter(k=>k!=='att').length} / ${VIT.length*3}</span></div><p class="sm mute" style="margin:0">Pour chaque phrase, choisis ce qui te correspond ces dernières semaines. Ce questionnaire aide ta naturopathe à cibler ton accompagnement : ce n'est pas un diagnostic médical.</p></div>`;
+  VIT.forEach(([k,t,Q])=>{h+=`<div class="card"><div class="chead"><h3>${esc(t)}</h3></div>${Q.map((q,i)=>`<label class="l" style="color:var(--ink)">${esc(q)}</label><div class="scale rs">${VSC.map((l,n)=>`<button data-vq="${k}${i}" data-val="${n}" class="${dr[k+i]===n?'on':''}">${l}</button>`).join('')}</div>`).join('')}</div>`});
+  return h+`<div class="card"><label class="l">Ce que j'aimerais améliorer en priorité</label><textarea data-vt="att" placeholder="ex. retrouver de l'énergie, mieux dormir, digérer sans inconfort…">${esc(dr.att||'')}</textarea><div class="btns"><button class="btn p" data-act="vsave">Enregistrer mon bilan</button>${B.length?`<button class="btn" data-act="vcancel">Annuler</button>`:''}</div></div>`}
+ const L=B.at(-1),F=B[0];
+ let h=`<div class="card"><div class="chead"><h3>Mon bilan de vitalité</h3></div><p class="sm mute" style="margin:0 0 8px">Dernier bilan le ${dshort(L.d)}${B.length>1?` · comparé au premier, du ${dshort(F.d)}`:''}. Plus la barre est courte, plus tu te sens bien.</p>`;
+ VIT.forEach(([k,t])=>{const v=vScore(L.r,k),f=vScore(F.r,k),dl=B.length>1?v-f:0;
+  h+=`<div class="trow"><span class="tn">${esc(t)}</span><span class="bar"><i style="width:${Math.round(v/9*100)}%;background:${v>=6?'var(--rose)':v>=3?'var(--gold)':'var(--sage)'}"></i></span><span class="tc">${v}/9${dl?` <b style="color:${dl<0?'var(--green)':'var(--rose)'}">${dl>0?'+':''}${dl}</b>`:''}</span></div>`});
+ h+=`${L.r.att?`<div class="insight"><b>Ma priorité :</b> ${esc(L.r.att)}</div>`:''}<div class="btns"><button class="btn p" data-act="vnew">Refaire mon bilan</button><button class="btn" data-act="vsend">Envoyer mon bilan</button></div></div>`;
+ if(B.length>1)h+=`<div class="card"><div class="chead"><h3>Mes bilans</h3></div>${B.map(b=>`<div class="brow"><span>${dshort(b.d)}</span><b>${VIT.reduce((s,[k])=>s+vScore(b.r,k),0)} / ${VIT.length*9}</b></div>`).join('')}</div>`;
+ return h}
+function rFic(){const p=NP(),ids=p&&p.f.length?p.f:Object.keys(FICHES);
+ let h=`<p class="mute" style="margin:0 0 12px">${p&&p.f.length?'Les fiches choisies pour toi par ta naturopathe.':'Les fiches conseils de ta naturopathe.'}</p>`;
+ if(p&&p.x.length)h+=`<div class="card"><div class="chead"><h3>Mes conseils personnalisés</h3></div>${p.x.map(([t,x])=>`<details class="cs"><summary>${esc(t)}</summary><p>${esc(x)}</p></details>`).join('')}</div>`;
+ return h+`<div class="card">${ids.map((k,i)=>`<details class="cs" ${i===0?'open':''}><summary>${esc(FICHES[k][0])}</summary><p>${esc(FICHES[k][1])}</p></details>`).join('')}</div><p class="note">Ces fiches donnent des repères généraux. Elles ne remplacent pas un avis médical.</p>`}
+
+// --- Résumé pour le bilan ---
+function natRows(){const p=NP(),[a,b]=weekRange(),days=[];for(let d=a;d<=b;d=addD(d,1))if(S.days[d])days.push([d,D(d)]);
+ const out={prog:[],spec:[],notes:[],vit:[]},cnt=(f,list)=>{const c={};days.forEach(([,x])=>(f(x)||[]).forEach(s=>c[s]=(c[s]||0)+1));return Object.entries(c).sort((x,y)=>y[1]-x[1]).map(([k,n])=>k+' ('+n+' j)').join(', ')};
+ const avg=f=>{const v=days.map(([,x])=>num(f(x))).filter(Boolean);return v.length?fr(v.reduce((s,y)=>s+y,0)/v.length):''};
+ if(M('prog')&&p)p.it.forEach(i=>{const n=days.filter(([,x])=>x.nat.ck[i.id]).length;out.prog.push([i.n+(i.q?' ('+i.q+')':''),n+' j / 7'])});
+ if(M('cycle')){const r=days.filter(([,x])=>x.nat.cy.reg&&x.nat.cy.reg!=='Non').length;if(r)out.spec.push(['Jours de règles',String(r)]);const s=cnt(x=>x.nat.cy.sy);if(s)out.spec.push(['Symptômes du cycle',s]);const i=avg(x=>x.nat.cy.int);if(i)out.spec.push(['Inconfort du cycle (moyenne)',i+' / 5'])}
+ if(M('digest')){const s=cnt(x=>x.nat.dg.sy);if(s)out.spec.push(['Digestion',s]);const t=cnt(x=>x.nat.dg.ty?[x.nat.dg.ty]:[]);if(t)out.spec.push(['Aspect des selles',t]);days.forEach(([d,x])=>{if((x.nat.dg.al||'').trim())out.notes.push([dshort(d,{weekday:'short',day:'numeric'})+' · digestion',x.nat.dg.al.trim()])})}
+ if(M('cure')){const s=cnt(x=>x.nat.cu.sy);if(s)out.spec.push(['Signes pendant la cure',s]);days.forEach(([d,x])=>{if((x.nat.cu.tx||'').trim())out.notes.push([dshort(d,{weekday:'short',day:'numeric'})+' · cure',x.nat.cu.tx.trim()])})}
+ if(M('sport')){const r=avg(x=>x.nat.sp.rpe),c=avg(x=>x.nat.sp.rec);if(r)out.spec.push(['Intensité des séances',r+' / 5']);if(c)out.spec.push(['Récupération',c+' / 5']);days.forEach(([d,x])=>{if((x.nat.sp.tx||'').trim())out.notes.push([dshort(d,{weekday:'short',day:'numeric'})+' · séance',x.nat.sp.tx.trim()])})}
+ days.forEach(([d,x])=>{if((x.nat.q||'').trim())out.notes.push([dshort(d,{weekday:'short',day:'numeric'})+' · question',x.nat.q.trim()])});
+ const B=S.p.vb||[];if(M('vit')&&B.length){const L=B.at(-1);VIT.forEach(([k,t])=>out.vit.push([t,vScore(L.r,k)+' / 9']));if(L.r.att)out.vit.push(['Priorité',L.r.att]);out.vitD=L.d}
+ return out}
+function natSummary(){const R=natRows(),A=ACCo(),L=['Mon accompagnement : '+(A?A.t:'')];
+ if(R.prog.length){L.push('','MON PROGRAMME');R.prog.forEach(([k,v])=>L.push(k+' : '+v))}
+ if(R.spec.length){L.push('','MES SPÉCIFICITÉS');R.spec.forEach(([k,v])=>L.push(k+' : '+v))}
+ if(R.notes.length){L.push('','REMARQUES ET QUESTIONS');R.notes.forEach(([k,v])=>L.push(k+' : '+v))}
+ if(R.vit.length){L.push('','MON BILAN DE VITALITÉ ('+dshort(R.vitD)+', 0 = aucun inconfort)');R.vit.forEach(([k,v])=>L.push(k+' : '+v))}
+ return L.join('\n')}
+async function shareTxt(title,txt){if(navigator.share){try{await navigator.share({title,text:txt});return}catch(err){if(err&&err.name==='AbortError')return}}
+ toast(await copyTxt(txt)?'Texte copié : colle-le dans un SMS ou un e-mail à ta naturopathe.':'Copie impossible : réessaie.')}
+
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset.vt){S.p.vbd=S.p.vbd||{};S.p.vbd[t.dataset.vt]=t.value;save('profil')}});
+document.addEventListener('click',e=>{const a=e.target.closest('nav.bot a.lock');if(a){e.preventDefault();toast('Non inclus dans ton accompagnement : parles-en à ta naturopathe.')}},true);
+document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const ds=b.dataset;
+ if(ds.ptab){parTab=ds.ptab;vForm=false;render();window.scrollTo(0,0);return}
+ if(ds.nck){const d=D();d.nat.ck[ds.nck]=!d.nat.ck[ds.nck];save();render();return}
+ if(ds.nopt){setP(ds.nopt,getP(ds.nopt)===ds.val?'':ds.val);save();render();return}
+ if(ds.vq){S.p.vbd=S.p.vbd||{};const v=Number(ds.val);if(S.p.vbd[ds.vq]===v)delete S.p.vbd[ds.vq];else S.p.vbd[ds.vq]=v;save('profil');render();return}
+ const a=ds.act;if(!a)return;
+ if(a==='vsave'){const r=S.p.vbd||{},n=Object.keys(r).filter(k=>k!=='att').length;if(n<VIT.length*3&&!confirm(`Tu as répondu à ${n} questions sur ${VIT.length*3}. Enregistrer quand même ?`))return;S.p.vb=S.p.vb||[];S.p.vb.push({d:TODAY,r:Object.assign({},r)});S.p.vbd={};vForm=false;save('profil');render();window.scrollTo(0,0);toast('Ton bilan de vitalité est enregistré');return}
+ if(a==='vnew'){vForm=true;S.p.vbd={};render();window.scrollTo(0,0);return}
+ if(a==='vcancel'){vForm=false;render();return}
+ if(a==='vsend'){const R=natRows();await shareTxt('Mon bilan de vitalité',['Mon bilan de vitalité'+(S.p.prenom?' · '+cap(S.p.prenom):'')+' · '+dshort(R.vitD),'(0 = aucun inconfort, 9 = inconfort marqué)',...R.vit.map(([k,v])=>k+' : '+v)].join('\n'));return}
+ if(a==='natq'){const q=(D().nat.q||'').trim();if(!q){toast('Écris d\'abord ta question');return}await shareTxt('Ma question',`Question${S.p.prenom?' de '+cap(S.p.prenom):''} : ${q}`);return}
+ if(a==='acc'){try{applyAcc(await decodeAcc($('acode').value));navUpd();render();window.scrollTo(0,0);toast('Ton accompagnement est activé !')}catch(err){toast('Code non reconnu : copie bien tout le message reçu.')}return}
+});
+function accCard(){const A=ACCo();return`<div class="card" id="acc"><div class="chead"><h3>Mon accompagnement</h3></div>${A?`<p style="margin:0"><b>${esc(A.t)}</b></p><p class="sm mute" style="margin:2px 0 0">${esc(A.dur)}</p>`:`<p class="sm mute" style="margin:0">Ton carnet complet est actif.</p>`}
+ <label class="l">Tu as reçu un code ou un lien de ta naturopathe ? Colle-le ici</label><textarea id="acode" placeholder="ACCES1… ou le lien reçu"></textarea><div class="btns"><button class="btn p" data-act="acc">Activer</button></div><p class="sm mute" style="margin:8px 0 0">Ta naturopathe active pour toi l'accompagnement que tu as choisi. Ton carnet et tes données sont conservés.</p></div>`}
+async function natStart(){const h=location.hash;if(!/acces=/i.test(h))return;
+ try{applyAcc(await decodeAcc(h));history.replaceState(null,'',location.pathname+location.search+'#naturo');setTimeout(()=>toast('Ton accompagnement est activé !'),300)}
+ catch(err){history.replaceState(null,'',location.pathname+location.search+'#infos');setTimeout(()=>toast('Lien d\'activation non reconnu : demande un nouveau lien à ta naturopathe.'),300)}}
+
+natStart().finally(go);
 
 // ---------- PDF du bilan avec données jointes ----------
 const PDFLIB_URL='https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js';
@@ -719,7 +915,7 @@ const wa=t=>String(t??'').replace(/[→]/g,'>').replace(/[✓✔]/g,'v').replace
 function bilanData(){const[a,b]=weekRange(),days={};for(let d=a;d<=b;d=addD(d,1))if(has(d))days[d]=JSON.parse(JSON.stringify(D(d)));
  const m=Object.keys(S.days).filter(d=>d<=b&&(num(S.days[d].poids)||num(S.days[d].tt))).sort().map(d=>[d,num(S.days[d].poids)||null,num(S.days[d].tt)||null]);
  const p={};['prenom','nom','pro','hor','patho','trait','allerg','taille','objTxt','dStart','dEnd','p0','t0','pObj','tObj'].forEach(k=>{if(S.p[k]!=null&&S.p[k]!=='')p[k]=S.p[k]});p.compl=(S.p.compl||[]).map(c=>[c.n,c.dose||''].filter(Boolean).join(' – '));
- return{type:'carnet-bilan',v:1,a,b,cree:new Date().toISOString(),p,days,m,wk:(S.p.wk||{})[a]||{},proto:S.p.proto?S.p.proto.t:''}}
+ return{type:'carnet-bilan',v:1,a,b,cree:new Date().toISOString(),p,days,m,wk:(S.p.wk||{})[a]||{},proto:S.p.proto?S.p.proto.t:'',acc:LEG()?null:{a:S.p.acc,m:mods(),np:S.p.np||null,vb:S.p.vb||[]}}}
 async function makePdf(){if(!window.PDFLib)await loadJs(PDFLIB_URL);const{PDFDocument,StandardFonts,rgb}=PDFLib;
  const W=weekData(),[a]=weekRange(),doc=await PDFDocument.create(),F=await doc.embedFont(StandardFonts.Helvetica),FB=await doc.embedFont(StandardFonts.HelveticaBold);
  const G=rgb(.243,.357,.259),R=rgb(.769,.525,.549),M=rgb(.48,.5,.47),L=rgb(.925,.894,.875),PK=rgb(.953,.89,.894),SG=rgb(.91,.937,.902),PW=842,PH=595,X0=28;
@@ -755,6 +951,7 @@ async function makePdf(){if(!window.PDFLib)await loadJs(PDFLIB_URL);const{PDFDoc
  const wk=(S.p.wk||{})[a]||{};if(WKQ.some(([k])=>(wk[k]||'').trim())){WKQ.forEach(([k,l])=>{if((wk[k]||'').trim()){title(l);para(wk[k],k==='q')}})}
  const sante=[['Pathologies, suivi médical',S.p.patho],['Traitements en cours',S.p.trait],['Allergies, intolérances',S.p.allerg]].filter(x=>(x[1]||'').trim());if(sante.length){title('Ma santé');sante.forEach(([k,v])=>kv(k,v))}
  if(W.notes.length){title('Au fil des jours');W.notes.forEach(([d,t])=>para(d+' : '+t))}
+ if(!LEG()){const R=natRows(),A=ACCo();title('Mon accompagnement');kv('Accompagnement',A?A.t:'');if(R.prog.length){title('Mon programme (jours cochés)');R.prog.forEach(([k,v])=>kv(k,v))}if(R.spec.length){title('Mes spécificités');R.spec.forEach(([k,v])=>kv(k,v))}if(R.vit.length){title('Mon bilan de vitalité ('+dshort(R.vitD)+')');R.vit.forEach(([k,v])=>kv(k,v))}if(R.notes.length){title('Remarques et questions');R.notes.forEach(([d,t])=>para(d+' : '+t))}}
  doc.getPages().forEach((p,i,arr)=>p.drawText(wa('Carnet neuro-nutrition · bêta · page '+(i+1)+'/'+arr.length),{x:PW/2-60,y:14,size:6.5,font:F,color:M}));
  const data=new TextEncoder().encode(JSON.stringify(bilanData()));
  await doc.attach(data,'carnet-bilan.json',{mimeType:'application/json',description:'Données du carnet pour la naturopathe',creationDate:new Date(),modificationDate:new Date()});
